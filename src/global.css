@@ -1,0 +1,38 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100dvh;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  font-family: 'PFStardust', monospace;
+  -webkit-font-smoothing: none;
+}
+
+button {
+  font-family: inherit;
+  color: #0f172a;
+}
+
+canvas {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+*,
+*::before,
+*::after {
+  border-radius: 0 !important;
+}
+
+* {
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}

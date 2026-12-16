@@ -1,0 +1,273 @@
+:root {
+  --px: 3px;
+  --px-border: #1b2a4a;
+  --px-highlight: #ffffff;
+  --px-shadow: #8fa8d6;
+  --px-surface: #f4f8ff;
+  --px-inset: #dbeafe;
+}
+
+@media (max-width: 768px) {
+  :root {
+    --px: 2px;
+  }
+}
+
+/* 둥근 모서리·블러·부드러운 그림자·이징 전면 제거 */
+.px-frame {
+  border-radius: 0 !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background: var(--px-surface);
+  border: var(--px) solid var(--px-border);
+  box-shadow:
+    inset var(--px) var(--px) 0 var(--px-highlight),
+    inset calc(var(--px) * -1) calc(var(--px) * -1) 0 var(--px-shadow),
+    calc(var(--px) * 2) calc(var(--px) * 2) 0 var(--px-border);
+  color: #1e2a3a;
+}
+
+.px-frame--inset {
+  border-radius: 0 !important;
+  backdrop-filter: none !important;
+  background: var(--px-inset);
+  border: var(--px) solid var(--px-border);
+  box-shadow:
+    inset var(--px) var(--px) 0 var(--px-shadow),
+    inset calc(var(--px) * -1) calc(var(--px) * -1) 0 var(--px-highlight);
+  color: #1e2a3a;
+}
+
+.px-frame--thin {
+  border-radius: 0 !important;
+  backdrop-filter: none !important;
+  background: var(--px-surface);
+  border: 2px solid var(--px-border);
+  box-shadow: var(--px) var(--px) 0 var(--px-border);
+  color: #1e2a3a;
+}
+
+/* 모달 뒤 2x2 디더 체크 패턴 반투명 오버레이 (블러 대신) */
+.px-dither-overlay {
+  background-color: rgba(15, 23, 42, 0.65);
+  background-image:
+    linear-gradient(45deg, rgba(27, 42, 74, 0.35) 25%, transparent 25%),
+    linear-gradient(-45deg, rgba(27, 42, 74, 0.35) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, rgba(27, 42, 74, 0.35) 75%),
+    linear-gradient(-45deg, transparent 75%, rgba(27, 42, 74, 0.35) 75%);
+  background-size: 4px 4px;
+  background-position: 0 0, 0 2px, 2px -2px, -2px 0;
+  backdrop-filter: none !important;
+}
+
+/* 픽셀 버튼: 즉시 전환 (transition 없음) */
+.sb-btn {
+  border-radius: 0 !important;
+  border: var(--px) solid var(--px-border) !important;
+  box-shadow:
+    inset var(--px) var(--px) 0 rgba(255, 255, 255, 0.5),
+    inset calc(var(--px) * -1) calc(var(--px) * -1) 0 rgba(15, 23, 42, 0.25),
+    0 calc(var(--px) * 2) 0 var(--px-border) !important;
+  transition: none !important;
+}
+
+.sb-btn:hover:not(:disabled) {
+  filter: brightness(1.06);
+  transform: translateY(calc(var(--px) * -1)) !important;
+}
+
+.sb-btn:active:not(:disabled) {
+  transform: translateY(calc(var(--px) * 2)) !important;
+  box-shadow: none !important;
+}
+
+.sb-card {
+  border-radius: 0 !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background: var(--px-surface);
+  border: var(--px) solid var(--px-border);
+  box-shadow:
+    inset var(--px) var(--px) 0 var(--px-highlight),
+    inset calc(var(--px) * -1) calc(var(--px) * -1) 0 var(--px-shadow),
+    calc(var(--px) * 2) calc(var(--px) * 2) 0 var(--px-border);
+}
+
+/* 픽셀 스크롤바 */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #5ab4ff #dbeafe;
+}
+
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+*::-webkit-scrollbar-track {
+  background: #dbeafe;
+  border: 2px solid #1b2a4a;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: #5ab4ff;
+  border: 2px solid #1b2a4a;
+}
+
+/* 계단식 화면 전환 */
+@keyframes pxStepEnter {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.sb-screen-enter {
+  animation: pxStepEnter 0.16s steps(4, end);
+}
+
+/* 픽셀 타이틀/숫자/영문 전용 폰트 (한글 본문은 PFStardust 유지) */
+.px-title,
+.px-number,
+.px-en {
+  font-family: 'Press Start 2P', 'PFStardust', monospace;
+  -webkit-font-smoothing: none;
+  display: inline-block;
+  position: relative;
+  line-height: 1.2;
+}
+
+.px-text-back {
+  color: #2e2442;
+  text-shadow:
+    2px 0 0 #2e2442,
+    -2px 0 0 #2e2442,
+    0 2px 0 #2e2442,
+    0 -2px 0 #2e2442,
+    2px 2px 0 #2e2442,
+    -2px 2px 0 #2e2442,
+    2px -2px 0 #2e2442,
+    -2px -2px 0 #2e2442,
+    0 4px 0 #1b2a4a;
+  user-select: none;
+}
+
+.px-text-front {
+  position: absolute;
+  inset: 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.px-grad-default {
+  background-image: linear-gradient(
+    180deg,
+    #ff5c8a 0%,
+    #ff5c8a 33%,
+    #ff9a76 33%,
+    #ff9a76 66%,
+    #ffd35c 66%,
+    #ffd35c 100%
+  );
+}
+
+.px-grad-ice {
+  background-image: linear-gradient(
+    180deg,
+    #5ab4ff 0%,
+    #5ab4ff 45%,
+    #bae6fd 45%,
+    #bae6fd 75%,
+    #ffffff 75%,
+    #ffffff 100%
+  );
+}
+
+.px-grad-gold {
+  background-image: linear-gradient(
+    180deg,
+    #fef08a 0%,
+    #fef08a 40%,
+    #ffc23d 40%,
+    #ffc23d 75%,
+    #ca8a04 75%,
+    #ca8a04 100%
+  );
+}
+
+.px-grad-red {
+  background-image: linear-gradient(
+    180deg,
+    #fca5a5 0%,
+    #fca5a5 40%,
+    #ef4444 40%,
+    #ef4444 100%
+  );
+}
+
+.px-grad-christmas {
+  background-image: linear-gradient(
+    180deg,
+    #ef4444 0%,
+    #ef4444 35%,
+    #ffffff 35%,
+    #ffffff 65%,
+    #22c55e 65%,
+    #22c55e 100%
+  );
+}
+
+/* 픽셀 아트 슬라이더 (트랙은 inset 홈, 손잡이는 직각 픽셀 블록) */
+input[type='range'] {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+  height: 20px;
+}
+
+input[type='range']::-webkit-slider-runnable-track {
+  height: 10px;
+  background: var(--px-inset);
+  border: 2px solid var(--px-border);
+  box-shadow: inset 2px 2px 0 var(--px-shadow);
+}
+
+input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 20px;
+  margin-top: -7px;
+  background: var(--color-primary-dark);
+  border: 2px solid var(--px-border);
+  box-shadow: inset 2px 2px 0 rgba(255, 255, 255, 0.5);
+}
+
+input[type='range']::-moz-range-track {
+  height: 10px;
+  background: var(--px-inset);
+  border: 2px solid var(--px-border);
+  box-shadow: inset 2px 2px 0 var(--px-shadow);
+}
+
+input[type='range']::-moz-range-thumb {
+  width: 16px;
+  height: 20px;
+  background: var(--color-primary-dark);
+  border: 2px solid var(--px-border);
+  border-radius: 0;
+}
+
+.px-grad-play-blue {
+  background-image: linear-gradient(
+    180deg,
+    #5ab4ff 0%,
+    #5ab4ff 45%,
+    #2563eb 45%,
+    #2563eb 100%
+  );
+}
