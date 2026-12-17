@@ -7,5 +7,5 @@ export function isTouchDevice(): boolean {
 }
 
 export function clampDecorationScale(scale: number): number {
-  return Math.min(1.7, Math.max(0.3, scale));
+  return Math.min(3.0, Math.max(0.3, scale));
 }

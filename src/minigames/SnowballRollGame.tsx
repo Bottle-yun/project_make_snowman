@@ -7,7 +7,7 @@ import type { MinigameRewardResult } from './reward';
 
 export const SNOWBALL_ROLL_CONFIG = {
   MIN_SIZE: 0.1,
-  MAX_SIZE: 1.0,
+  MAX_SIZE: 2.0,
   WORLD_HALF: 28,
   TIME_LIMIT: 60,
   MOVE_SPEED: 4.0,
@@ -89,6 +89,20 @@ function RollScene({ active, inputRef, onSizeChange }: RollSceneProps) {
 
   const snowBump = useMemo(() => createSnowBump(), []);
   const { camera } = useThree();
+  const rollAudioRef = useRef<HTMLAudioElement | null>(null);
+  const isMovingRef = useRef(false);
+
+  useEffect(() => {
+    const audio = new Audio('/YouTube Audio Library - Walking in Snow.mp3');
+    audio.loop = true;
+    audio.volume = 0.6;
+    rollAudioRef.current = audio;
+    return () => {
+      audio.pause();
+      audio.currentTime = 0;
+      rollAudioRef.current = null;
+    };
+  }, []);
 
   const perimeterTrees = useMemo(
     () =>
@@ -105,8 +119,21 @@ function RollScene({ active, inputRef, onSizeChange }: RollSceneProps) {
     if (active) {
       const { x: ix, z: iz } = inputRef.current;
       const len = Math.hypot(ix, iz);
+      const moving = len > 0.01;
 
-      if (len > 0.01) {
+      if (moving !== isMovingRef.current) {
+        isMovingRef.current = moving;
+        const audio = rollAudioRef.current;
+        if (audio) {
+          if (moving) {
+            void audio.play().catch(() => {});
+          } else {
+            audio.pause();
+          }
+        }
+      }
+
+      if (moving) {
         const nx = ix / Math.max(1, len);
         const nz = iz / Math.max(1, len);
         const dist = SNOWBALL_ROLL_CONFIG.MOVE_SPEED * dt;
@@ -212,8 +239,8 @@ function RollScene({ active, inputRef, onSizeChange }: RollSceneProps) {
       }
     }
 
-    const camDist = 2.4 + sizeRef.current * 2.5;
-    const camHeight = 1.6 + sizeRef.current * 1.4;
+    const camDist = 3.8 + sizeRef.current * 4.5;
+    const camHeight = 2.6 + sizeRef.current * 2.8;
     const targetCamPos = new THREE.Vector3(
       posRef.current.x,
       camHeight,
@@ -322,7 +349,6 @@ interface SnowballRollGameProps {
 
 export function SnowballRollGame({ onFinish }: SnowballRollGameProps) {
   const [size, setSize] = useState<number>(SNOWBALL_ROLL_CONFIG.MIN_SIZE);
-  const [countdown, setCountdown] = useState(3);
   const [timeLeft, setTimeLeft] = useState<number>(SNOWBALL_ROLL_CONFIG.TIME_LIMIT);
 
   const inputRef = useRef({ x: 0, z: 0 });
@@ -349,16 +375,8 @@ export function SnowballRollGame({ onFinish }: SnowballRollGameProps) {
     ]);
   }, [onFinish]);
 
-  // 3-2-1 카운트다운
-  useEffect(() => {
-    if (countdown <= 0) return;
-    const t = setTimeout(() => setCountdown((c) => c - 1), 1000);
-    return () => clearTimeout(t);
-  }, [countdown]);
-
   // 60초 제한 시간
   useEffect(() => {
-    if (countdown > 0) return;
     const interval = setInterval(() => {
       setTimeLeft((prev) => {
         if (prev <= 1) {
@@ -370,7 +388,7 @@ export function SnowballRollGame({ onFinish }: SnowballRollGameProps) {
       });
     }, 1000);
     return () => clearInterval(interval);
-  }, [countdown, handleFinish]);
+  }, [handleFinish]);
 
   useEffect(() => {
     const updateFromKeys = () => {
@@ -451,7 +469,7 @@ export function SnowballRollGame({ onFinish }: SnowballRollGameProps) {
         camera={{ position: [0, 2, 3], fov: 50 }}
         style={{ width: '100%', height: '100%', background: '#dbeafe', touchAction: 'none' }}
       >
-        <RollScene active={countdown === 0} inputRef={inputRef} onSizeChange={setSize} />
+        <RollScene active={true} inputRef={inputRef} onSizeChange={setSize} />
         <Snowfall />
         <PixelRenderer />
       </Canvas>
@@ -510,31 +528,6 @@ export function SnowballRollGame({ onFinish }: SnowballRollGameProps) {
         종료
       </button>
 
-      {/* 3-2-1 카운트다운 오버레이 */}
-      {countdown > 0 && (
-        <div
-          style={{
-            position: 'absolute',
-            inset: 0,
-            background: 'rgba(15, 23, 42, 0.35)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            pointerEvents: 'none',
-          }}
-        >
-          <span
-            className="sb-display"
-            style={{
-              fontSize: 84,
-              color: '#ffffff',
-              textShadow: '0 6px 20px rgba(0,0,0,0.45)',
-            }}
-          >
-            {countdown}
-          </span>
-        </div>
-      )}
 
       {/* 반투명 가상 조이스틱 */}
       <div

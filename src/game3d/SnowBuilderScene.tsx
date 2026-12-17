@@ -260,7 +260,88 @@ interface SceneContentProps {
   onRegisterCapture?: (fn: (scale: 1 | 2) => string) => void;
 }
 
+const CAMERA_PAN_SPEED = 4.5;
+const MOUNTAIN_BOUNDARY_RADIUS = 6.5;
+
+function CameraKeyboardController({
+  controlsRef,
+}: {
+  controlsRef: React.RefObject<React.ComponentRef<typeof OrbitControls> | null>;
+}) {
+  const keysRef = useRef<Set<string>>(new Set());
+  const { camera } = useThree();
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLTextAreaElement
+      ) {
+        return;
+      }
+      keysRef.current.add(e.code);
+    };
+    const onKeyUp = (e: KeyboardEvent) => {
+      keysRef.current.delete(e.code);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+    };
+  }, []);
+
+  useFrame((_, delta) => {
+    const controls = controlsRef.current;
+    if (!controls) return;
+
+    let forwardInput = 0;
+    let rightInput = 0;
+    if (keysRef.current.has('KeyW') || keysRef.current.has('ArrowUp')) forwardInput += 1;
+    if (keysRef.current.has('KeyS') || keysRef.current.has('ArrowDown')) forwardInput -= 1;
+    if (keysRef.current.has('KeyD') || keysRef.current.has('ArrowRight')) rightInput += 1;
+    if (keysRef.current.has('KeyA') || keysRef.current.has('ArrowLeft')) rightInput -= 1;
+
+    if (forwardInput === 0 && rightInput === 0) return;
+
+    const dt = Math.min(delta, 0.05);
+    const forward = new THREE.Vector3();
+    camera.getWorldDirection(forward);
+    forward.y = 0;
+    if (forward.lengthSq() > 0.0001) forward.normalize();
+
+    const right = new THREE.Vector3().crossVectors(forward, new THREE.Vector3(0, 1, 0)).normalize();
+
+    const move = new THREE.Vector3()
+      .addScaledVector(forward, forwardInput)
+      .addScaledVector(right, rightInput);
+    if (move.lengthSq() > 0) {
+      move.normalize().multiplyScalar(CAMERA_PAN_SPEED * dt);
+    }
+
+    const prevTarget = controls.target.clone();
+    const nextTarget = prevTarget.clone().add(move);
+
+    // 산이 둘러싼 반경 바깥으로 나가지 못하도록 제한
+    const distFromCenter = Math.hypot(nextTarget.x, nextTarget.z);
+    if (distFromCenter > MOUNTAIN_BOUNDARY_RADIUS) {
+      const scale = MOUNTAIN_BOUNDARY_RADIUS / distFromCenter;
+      nextTarget.x *= scale;
+      nextTarget.z *= scale;
+    }
+
+    const appliedDelta = nextTarget.clone().sub(prevTarget);
+    controls.target.copy(nextTarget);
+    camera.position.add(appliedDelta);
+    controls.update();
+  });
+
+  return null;
+}
+
 function SceneContent({ hideHighlights, onRegisterCapture }: SceneContentProps) {
+  const controlsRef = useRef<React.ComponentRef<typeof OrbitControls>>(null);
   const placedObjects = useGameStore((s) => s.placedObjects);
   const spawningSnowball = useGameStore((s) => s.spawningSnowball);
   const spawningDecoration = useGameStore((s) => s.spawningDecoration);
@@ -422,19 +503,6 @@ function SceneContent({ hideHighlights, onRegisterCapture }: SceneContentProps) 
       return;
     }
 
-    // 초기 중앙 위치 판정
-    const initialEval = evaluateSnowballPlacement(
-      spawningSnowball,
-      [0, 0],
-      snowballs,
-      null,
-    );
-    setSpawnPreview({
-      position: initialEval.position,
-      parentId: initialEval.parentId,
-      valid: initialEval.valid,
-    });
-
     const evaluateAtClientPoint = (clientX: number, clientY: number) => {
       const rect = gl.domElement.getBoundingClientRect();
       ndcRef.current.x = ((clientX - rect.left) / rect.width) * 2 - 1;
@@ -530,13 +598,13 @@ function SceneContent({ hideHighlights, onRegisterCapture }: SceneContentProps) 
 
     const dom = gl.domElement;
     window.addEventListener('pointermove', handleMove);
-    dom.addEventListener('pointerup', handleCanvasPointerUp);
-    dom.addEventListener('dragover', handleDragOver);
+    window.addEventListener('pointerup', handleCanvasPointerUp);
+    window.addEventListener('dragover', handleDragOver);
     dom.addEventListener('drop', handleDrop);
     return () => {
       window.removeEventListener('pointermove', handleMove);
-      dom.removeEventListener('pointerup', handleCanvasPointerUp);
-      dom.removeEventListener('dragover', handleDragOver);
+      window.removeEventListener('pointerup', handleCanvasPointerUp);
+      window.removeEventListener('dragover', handleDragOver);
       dom.removeEventListener('drop', handleDrop);
     };
   }, [
@@ -604,13 +672,6 @@ function SceneContent({ hideHighlights, onRegisterCapture }: SceneContentProps) 
       return;
     }
 
-    setDecoSpawnPreview({
-      position: [0, 0, 0],
-      rotation: [0, 0, 0],
-      parentSnowballId: null,
-      valid: false,
-    });
-
     const evalAt = (clientX: number, clientY: number) => {
       const hit = raycastDecorationTarget(clientX, clientY);
       const res = evaluateDecorationPlacement(
@@ -665,13 +726,13 @@ function SceneContent({ hideHighlights, onRegisterCapture }: SceneContentProps) 
 
     const dom = gl.domElement;
     window.addEventListener('pointermove', handleMove);
-    dom.addEventListener('pointerup', handlePointerUp);
-    dom.addEventListener('dragover', handleDragOver);
+    window.addEventListener('pointerup', handlePointerUp);
+    window.addEventListener('dragover', handleDragOver);
     dom.addEventListener('drop', handleDrop);
     return () => {
       window.removeEventListener('pointermove', handleMove);
-      dom.removeEventListener('pointerup', handlePointerUp);
-      dom.removeEventListener('dragover', handleDragOver);
+      window.removeEventListener('pointerup', handlePointerUp);
+      window.removeEventListener('dragover', handleDragOver);
       dom.removeEventListener('drop', handleDrop);
     };
   }, [
@@ -1026,7 +1087,10 @@ function SceneContent({ hideHighlights, onRegisterCapture }: SceneContentProps) 
 
       <PixelRenderer onRegisterCapture={onRegisterCapture} />
 
+      <CameraKeyboardController controlsRef={controlsRef} />
+
       <OrbitControls
+        ref={controlsRef}
         makeDefault
         target={[0, 0.75, 0]}
         enabled={!dragState && !decoDrag && !spawningSnowball && !spawningDecoration}

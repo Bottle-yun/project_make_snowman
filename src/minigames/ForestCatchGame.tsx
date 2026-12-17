@@ -1,27 +1,30 @@
 import { useEffect, useRef, useState } from 'react';
 import { PixelText } from '../ui/components/PixelText';
+import { audioManager } from '../utils/audio';
 import { generateMinigameRewards, type MinigameRewardResult } from './reward';
 
 export const FOREST_CATCH_CONFIG = {
-  GAME_DURATION: 30,
+  GAME_DURATION: 15,
   PLAYER_SPEED: 0.9,
-  BASE_FALL_SPEED: 0.32,
+  BASE_FALL_SPEED: 0.34,
   MAX_FALL_SPEED_BONUS: 0.28,
-  BASE_SPAWN_INTERVAL: 0.85,
-  MIN_SPAWN_INTERVAL: 0.35,
+  BASE_SPAWN_INTERVAL: 0.65,
+  MIN_SPAWN_INTERVAL: 0.3,
   ICICLE_CHANCE: 0.25,
-  BASE_ITEM_SCORE: 6,
-  COMBO_BONUS: 2,
-  ICICLE_PENALTY: 10,
+  BASE_ITEM_SCORE: 10,
+  COMBO_BONUS: 3,
+  ICICLE_PENALTY: 15,
   STUN_DURATION: 0.8,
-  TARGET_MAX_SCORE: 180,
+  TARGET_MAX_SCORE: 150,
 } as const;
+
+type CatchItemKind = 'branch' | 'stone' | 'hat' | 'scarf' | 'icicle' | 'chestnut';
 
 interface FallingItem {
   id: number;
   x: number;
   y: number;
-  icon: string;
+  kind: CatchItemKind;
   isIcicle: boolean;
 }
 
@@ -33,8 +36,137 @@ interface FloatingText {
   color: string;
 }
 
-const GOOD_ICONS = ['🌿', '⚫', '🧢', '🧣'];
-const BAD_ICONS = ['🧊', '🌰'];
+const GOOD_ITEMS: CatchItemKind[] = ['branch', 'stone', 'hat', 'scarf'];
+const BAD_ITEMS: CatchItemKind[] = ['icicle', 'chestnut'];
+
+function PixelTree() {
+  return (
+    <svg width="40" height="48" viewBox="0 0 10 12" shapeRendering="crispEdges" aria-hidden="true">
+      <rect x="4" y="9" width="2" height="3" fill="#5c3a21" />
+      <rect x="1" y="7" width="8" height="2" fill="#166534" />
+      <rect x="2" y="5" width="6" height="2" fill="#15803d" />
+      <rect x="3" y="3" width="4" height="2" fill="#22c55e" />
+      <rect x="4" y="1" width="2" height="2" fill="#4ade80" />
+    </svg>
+  );
+}
+
+function PixelMountain() {
+  return (
+    <svg width="64" height="48" viewBox="0 0 16 12" shapeRendering="crispEdges" aria-hidden="true">
+      <rect x="1" y="10" width="14" height="2" fill="#64748b" />
+      <rect x="2" y="8" width="12" height="2" fill="#64748b" />
+      <rect x="4" y="6" width="8" height="2" fill="#94a3b8" />
+      <rect x="5" y="4" width="6" height="2" fill="#cbd5e1" />
+      <rect x="6" y="2" width="4" height="2" fill="#f8fafc" />
+      <rect x="7" y="1" width="2" height="1" fill="#ffffff" />
+    </svg>
+  );
+}
+
+function PixelCatchItem({ kind }: { kind: CatchItemKind }) {
+  switch (kind) {
+    case 'branch':
+      return (
+        <svg width="28" height="28" viewBox="0 0 12 12" shapeRendering="crispEdges" aria-hidden="true">
+          <rect x="2" y="8" width="2" height="2" fill="#78350f" />
+          <rect x="4" y="6" width="2" height="2" fill="#78350f" />
+          <rect x="6" y="4" width="2" height="2" fill="#78350f" />
+          <rect x="5" y="2" width="3" height="2" fill="#22c55e" />
+          <rect x="8" y="3" width="2" height="2" fill="#4ade80" />
+          <rect x="3" y="4" width="2" height="2" fill="#16a34a" />
+        </svg>
+      );
+    case 'stone':
+      return (
+        <svg width="26" height="26" viewBox="0 0 12 12" shapeRendering="crispEdges" aria-hidden="true">
+          <rect x="3" y="2" width="6" height="8" fill="#1e293b" />
+          <rect x="2" y="3" width="8" height="6" fill="#334155" />
+          <rect x="4" y="4" width="2" height="2" fill="#64748b" />
+          <rect x="4" y="8" width="4" height="1" fill="#0f172a" />
+        </svg>
+      );
+    case 'hat':
+      return (
+        <svg width="28" height="28" viewBox="0 0 12 12" shapeRendering="crispEdges" aria-hidden="true">
+          <rect x="3" y="2" width="6" height="5" fill="#2563eb" />
+          <rect x="4" y="3" width="2" height="2" fill="#60a5fa" />
+          <rect x="2" y="7" width="8" height="2" fill="#1d4ed8" />
+          <rect x="2" y="9" width="8" height="1" fill="#93c5fd" />
+        </svg>
+      );
+    case 'scarf':
+      return (
+        <svg width="28" height="28" viewBox="0 0 12 12" shapeRendering="crispEdges" aria-hidden="true">
+          <rect x="2" y="3" width="8" height="3" fill="#dc2626" />
+          <rect x="3" y="4" width="6" height="1" fill="#fca5a5" />
+          <rect x="6" y="6" width="3" height="4" fill="#b91c1c" />
+          <rect x="6" y="9" width="1" height="1" fill="#fecaca" />
+          <rect x="8" y="9" width="1" height="1" fill="#fecaca" />
+        </svg>
+      );
+    case 'icicle':
+      return (
+        <svg width="28" height="28" viewBox="0 0 12 12" shapeRendering="crispEdges" aria-hidden="true">
+          <rect x="2" y="1" width="8" height="2" fill="#bae6fd" />
+          <rect x="3" y="3" width="6" height="3" fill="#38bdf8" />
+          <rect x="4" y="6" width="4" height="3" fill="#0284c7" />
+          <rect x="5" y="9" width="2" height="2" fill="#e0f2fe" />
+        </svg>
+      );
+    case 'chestnut':
+      return (
+        <svg width="28" height="28" viewBox="0 0 12 12" shapeRendering="crispEdges" aria-hidden="true">
+          <rect x="5" y="1" width="2" height="2" fill="#78350f" />
+          <rect x="3" y="3" width="6" height="3" fill="#92400e" />
+          <rect x="2" y="6" width="8" height="3" fill="#78350f" />
+          <rect x="3" y="9" width="6" height="2" fill="#d97706" />
+        </svg>
+      );
+  }
+}
+
+function PixelSnowman({ stunned }: { stunned: boolean }) {
+  return (
+    <svg width="42" height="46" viewBox="0 0 14 15" shapeRendering="crispEdges" aria-hidden="true">
+      {/* 모자 */}
+      <rect x="4" y="0" width="6" height="2" fill="#1e293b" />
+      <rect x="3" y="2" width="8" height="1" fill="#334155" />
+      {/* 머리 */}
+      <rect x="4" y="3" width="6" height="5" fill="#ffffff" />
+      <rect x="3" y="4" width="1" height="3" fill="#e2e8f0" />
+      <rect x="10" y="4" width="1" height="3" fill="#e2e8f0" />
+      {/* 눈 */}
+      {stunned ? (
+        <>
+          <rect x="5" y="4" width="1" height="1" fill="#ef4444" />
+          <rect x="8" y="4" width="1" height="1" fill="#ef4444" />
+          <rect x="6" y="5" width="2" height="1" fill="#ef4444" />
+        </>
+      ) : (
+        <>
+          <rect x="5" y="4" width="1" height="1" fill="#0f172a" />
+          <rect x="8" y="4" width="1" height="1" fill="#0f172a" />
+        </>
+      )}
+      {/* 당근 코 */}
+      <rect x="6" y="5" width="3" height="1" fill="#f97316" />
+      {/* 목도리 */}
+      <rect x="4" y="8" width="6" height="1" fill="#2563eb" />
+      <rect x="8" y="9" width="2" height="2" fill="#1d4ed8" />
+      {/* 몸통 */}
+      <rect x="3" y="9" width="8" height="5" fill="#ffffff" />
+      <rect x="2" y="10" width="1" height="3" fill="#e2e8f0" />
+      <rect x="11" y="10" width="1" height="3" fill="#e2e8f0" />
+      {/* 팔 */}
+      <rect x="0" y="9" width="2" height="1" fill="#78350f" />
+      <rect x="12" y="9" width="2" height="1" fill="#78350f" />
+      {/* 단추 */}
+      <rect x="6" y="10" width="1" height="1" fill="#1e293b" />
+      <rect x="6" y="12" width="1" height="1" fill="#1e293b" />
+    </svg>
+  );
+}
 
 interface ForestCatchGameProps {
   onFinish: (score: number, rewards: MinigameRewardResult[]) => void;
@@ -136,9 +268,9 @@ export function ForestCatchGame({ onFinish }: ForestCatchGameProps) {
           id: nextIdRef.current++,
           x: 0.08 + Math.random() * 0.84,
           y: 0.04,
-          icon: isIcicle
-            ? BAD_ICONS[Math.floor(Math.random() * BAD_ICONS.length)]
-            : GOOD_ICONS[Math.floor(Math.random() * GOOD_ICONS.length)],
+          kind: isIcicle
+            ? BAD_ITEMS[Math.floor(Math.random() * BAD_ITEMS.length)]
+            : GOOD_ITEMS[Math.floor(Math.random() * GOOD_ITEMS.length)],
           isIcicle,
         });
       }
@@ -151,6 +283,7 @@ export function ForestCatchGame({ onFinish }: ForestCatchGameProps) {
 
         if (caught) {
           if (item.isIcicle) {
+            audioManager.playSfx('place-fail');
             scoreRef.current = Math.max(
               0,
               scoreRef.current - FOREST_CATCH_CONFIG.ICICLE_PENALTY,
@@ -167,6 +300,7 @@ export function ForestCatchGame({ onFinish }: ForestCatchGameProps) {
               setFloats((prev) => prev.filter((f) => f.id !== fid));
             }, 550);
           } else {
+            audioManager.playSfx('judge');
             comboRef.current += 1;
             const gained =
               FOREST_CATCH_CONFIG.BASE_ITEM_SCORE +
@@ -290,13 +424,19 @@ export function ForestCatchGame({ onFinish }: ForestCatchGameProps) {
             bottom: 18,
             left: `${50 - (playerX - 0.5) * 12}%`,
             transform: 'translateX(-50%)',
-            fontSize: 44,
-            opacity: 0.35,
+            display: 'flex',
+            alignItems: 'flex-end',
+            gap: 24,
+            opacity: 0.45,
             pointerEvents: 'none',
             whiteSpace: 'nowrap',
           }}
         >
-          🌲 🌲 🏔️ 🌲 🌲
+          <PixelTree />
+          <PixelTree />
+          <PixelMountain />
+          <PixelTree />
+          <PixelTree />
         </div>
 
         {/* 바닥 그림자 + 낙하 아이템 */}
@@ -321,14 +461,13 @@ export function ForestCatchGame({ onFinish }: ForestCatchGameProps) {
                 left: `${item.x * 100}%`,
                 top: `${item.y * 100}%`,
                 transform: 'translate(-50%, -50%)',
-                fontSize: 26,
                 filter: item.isIcicle
                   ? 'drop-shadow(0 0 4px #ef4444)'
                   : 'drop-shadow(0 2px 3px rgba(0,0,0,0.2))',
                 pointerEvents: 'none',
               }}
             >
-              {item.icon}
+              <PixelCatchItem kind={item.kind} />
             </div>
           </div>
         ))}
@@ -363,12 +502,11 @@ export function ForestCatchGame({ onFinish }: ForestCatchGameProps) {
             bottom: 16,
             transform: `translateX(-50%) rotate(${tilt}deg) scale(${bounce ? 1.15 : 1})`,
             transition: 'transform 0.1s ease',
-            fontSize: 36,
-            opacity: isStunned ? 0.55 : 1,
+            opacity: isStunned ? 0.6 : 1,
             pointerEvents: 'none',
           }}
         >
-          {isStunned ? '😵' : '⛄'}
+          <PixelSnowman stunned={isStunned} />
         </div>
       </div>
     </div>

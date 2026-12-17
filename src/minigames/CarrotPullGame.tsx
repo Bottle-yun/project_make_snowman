@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { PixelRenderer } from '../render/pixel/PixelRenderer';
+import { audioManager } from '../utils/audio';
 import { generateMinigameRewards, type MinigameRewardResult } from './reward';
 
 export const CARROT_PULL_CONFIG = {
@@ -62,7 +63,6 @@ interface CarrotPullGameProps {
 }
 
 export function CarrotPullGame({ onFinish }: CarrotPullGameProps) {
-  const [countdown, setCountdown] = useState(3);
   const [round, setRound] = useState(1);
   const [totalScore, setTotalScore] = useState(0);
   const [barPos, setBarPos] = useState(0);
@@ -81,13 +81,6 @@ export function CarrotPullGame({ onFinish }: CarrotPullGameProps) {
   const finishedRef = useRef(false);
 
   useEffect(() => {
-    if (countdown <= 0) return;
-    const t = setTimeout(() => setCountdown((c) => c - 1), 1000);
-    return () => clearTimeout(t);
-  }, [countdown]);
-
-  useEffect(() => {
-    if (countdown > 0) return;
     let rafId = 0;
     let lastTime = performance.now();
 
@@ -115,10 +108,10 @@ export function CarrotPullGame({ onFinish }: CarrotPullGameProps) {
 
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, [countdown]);
+  }, []);
 
   const handlePull = useCallback(() => {
-    if (countdown > 0 || finishedRef.current) return;
+    if (finishedRef.current) return;
 
     const dist = Math.abs(posRef.current - 0.5);
     const matched = CARROT_PULL_CONFIG.TIERS.find((t) => dist <= t.maxDist);
@@ -129,6 +122,7 @@ export function CarrotPullGame({ onFinish }: CarrotPullGameProps) {
 
     setLastJudge(judge);
     if (gained > 0) {
+      audioManager.playSfx(matched?.label === 'Perfect!' ? 'reward' : 'judge');
       setPullY(matched?.label === 'Perfect!' ? 0.55 : 0.35);
       if (matched?.label === 'Perfect!') {
         setShake(true);
@@ -136,6 +130,7 @@ export function CarrotPullGame({ onFinish }: CarrotPullGameProps) {
       }
       setTimeout(() => setPullY(0), 260);
     } else {
+      audioManager.playSfx('place-fail');
       setPullY(-0.12);
       setTimeout(() => setPullY(0), 220);
     }
@@ -155,7 +150,7 @@ export function CarrotPullGame({ onFinish }: CarrotPullGameProps) {
       roundRef.current += 1;
       setRound(roundRef.current);
     }
-  }, [countdown, onFinish]);
+  }, [onFinish]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -204,11 +199,20 @@ export function CarrotPullGame({ onFinish }: CarrotPullGameProps) {
             <span
               key={i}
               style={{
-                fontSize: 18,
+                display: 'inline-flex',
+                alignItems: 'center',
                 opacity: i < round - 1 ? 1 : i === round - 1 ? 0.85 : 0.3,
               }}
             >
-              🥕
+              <svg width="20" height="20" viewBox="0 0 12 12" shapeRendering="crispEdges" aria-hidden="true">
+                <rect x="7" y="1" width="2" height="2" fill="#22c55e" />
+                <rect x="9" y="2" width="2" height="2" fill="#4ade80" />
+                <rect x="6" y="3" width="2" height="2" fill="#16a34a" />
+                <rect x="5" y="4" width="3" height="3" fill="#f97316" />
+                <rect x="4" y="5" width="3" height="3" fill="#fb923c" />
+                <rect x="3" y="7" width="3" height="2" fill="#ea580c" />
+                <rect x="2" y="9" width="2" height="2" fill="#c2410c" />
+              </svg>
             </span>
           ))}
         </div>
@@ -304,22 +308,6 @@ export function CarrotPullGame({ onFinish }: CarrotPullGameProps) {
         </div>
       </div>
 
-      {countdown > 0 && (
-        <div
-          style={{
-            position: 'absolute',
-            inset: 0,
-            background: 'rgba(15, 23, 42, 0.35)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <span className="sb-display" style={{ fontSize: 72, color: '#ffffff' }}>
-            {countdown}
-          </span>
-        </div>
-      )}
     </div>
   );
 }

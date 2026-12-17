@@ -1,4 +1,6 @@
+import { useEffect } from 'react';
 import { useGameStore } from './store/useGameStore';
+import { audioManager } from './utils/audio';
 import { MainMenuScreen } from './ui/MainMenuScreen';
 import { BuildScreen } from './ui/BuildScreen';
 import { MinigameSelectScreen } from './ui/MinigameSelectScreen';
@@ -7,6 +9,19 @@ import { UiPreviewScreen } from './ui/UiPreviewScreen';
 
 export function App() {
   const screen = useGameStore((s) => s.screen);
+
+  useEffect(() => {
+    audioManager.startBgm();
+    const onPointerDown = (e: PointerEvent) => {
+      const target = e.target;
+      if (!(target instanceof Element)) return;
+      const btn = target.closest('button, [role="button"]');
+      if (!btn || (btn as HTMLButtonElement).disabled) return;
+      audioManager.playSfx('tick');
+    };
+    window.addEventListener('pointerdown', onPointerDown, true);
+    return () => window.removeEventListener('pointerdown', onPointerDown, true);
+  }, []);
 
   if (
     import.meta.env.DEV &&
@@ -25,13 +40,23 @@ export function App() {
       case 'minigame-select':
         return <MinigameSelectScreen />;
       case 'minigame':
-        return <MinigameScreen minigameId={screen.minigameId} />;
+        return (
+          <>
+            <BuildScreen />
+            <div style={{ position: 'fixed', inset: 0, zIndex: 20 }}>
+              <MinigameScreen minigameId={screen.minigameId} />
+            </div>
+          </>
+        );
     }
   };
 
+  const screenKey =
+    screen.name === 'build' || screen.name === 'minigame' ? 'build-group' : screen.name;
+
   return (
     <div
-      key={screen.name}
+      key={screenKey}
       className="sb-screen-enter"
       style={{ width: '100%', height: '100%' }}
     >

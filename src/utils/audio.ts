@@ -4,13 +4,16 @@ export type SfxType =
   | 'remove'
   | 'judge'
   | 'reward'
-  | 'shutter';
+  | 'shutter'
+  | 'tick';
 
 class AudioManager {
   private muted = false;
   private volume = 0.5;
   private ctx: AudioContext | null = null;
   private bgm: HTMLAudioElement | null = null;
+
+  private unlockListenerAttached = false;
 
   startBgm(): void {
     if (typeof window === 'undefined') return;
@@ -22,7 +25,18 @@ class AudioManager {
     }
     if (this.bgm.paused) {
       this.bgm.play().catch(() => {
-        // 브라우저 자동재생 정책 무시
+        if (this.unlockListenerAttached) return;
+        this.unlockListenerAttached = true;
+        const unlock = () => {
+          this.unlockListenerAttached = false;
+          window.removeEventListener('pointerdown', unlock, true);
+          window.removeEventListener('keydown', unlock, true);
+          if (this.bgm && this.bgm.paused) {
+            void this.bgm.play().catch(() => {});
+          }
+        };
+        window.addEventListener('pointerdown', unlock, true);
+        window.addEventListener('keydown', unlock, true);
       });
     }
   }
@@ -78,7 +92,22 @@ class AudioManager {
         judge: 660,
         reward: 880,
         shutter: 1200,
+        tick: 950,
       };
+      if (type === 'tick') {
+        const now = ctx.currentTime;
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(1400, now);
+        osc.frequency.exponentialRampToValueAtTime(320, now + 0.025);
+        gain.gain.setValueAtTime(this.volume * 0.2, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.03);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.03);
+        return;
+      }
+
       osc.frequency.value = freqMap[type];
       gain.gain.value = this.volume * 0.12;
       osc.connect(gain);

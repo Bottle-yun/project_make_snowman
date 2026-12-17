@@ -184,7 +184,11 @@ export const useGameStore = create<GameState>((set) => ({
   tutorialStep: null,
 
   goToMainMenu: () => set({ screen: { name: 'main-menu' } }),
-  goToBuildMode: () => set({ screen: { name: 'build' }, activeBottomPanel: 'none' }),
+  goToBuildMode: () =>
+    set((state) => ({
+      screen: { name: 'build' },
+      activeBottomPanel: state.activeBottomPanel === 'minigame' ? 'minigame' : 'none',
+    })),
   goToMinigameSelect: () => set({ screen: { name: 'build' }, activeBottomPanel: 'minigame' }),
   goToMinigame: (minigameId) =>
     set({ screen: { name: 'minigame', minigameId } }),

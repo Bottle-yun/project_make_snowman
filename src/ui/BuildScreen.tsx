@@ -8,6 +8,7 @@ import { Button } from './components/Button';
 import { InventoryPanel } from './InventoryPanel';
 import { PhotoPreviewModal } from './PhotoPreviewModal';
 import { SelectionControls } from './SelectionControls';
+import { useFitRowZoom } from './useFitRowZoom';
 
 const TIME_BUTTONS: { id: TimeOfDay; label: string; progress: number; Icon: typeof Sun }[] = [
   { id: 'morning', label: '아침', progress: 0.1, Icon: Sunrise },
@@ -25,6 +26,7 @@ export function BuildScreen() {
   const selection = useGameStore((s) => s.selection);
   const setSelection = useGameStore((s) => s.setSelection);
   const removePlacedObject = useGameStore((s) => s.removePlacedObject);
+  const topBarRef = useFitRowZoom();
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -81,6 +83,7 @@ export function BuildScreen() {
       />
 
       <div
+        ref={topBarRef}
         style={{
           position: 'absolute',
           top: 12,
@@ -90,7 +93,7 @@ export function BuildScreen() {
           justifyContent: 'space-between',
           alignItems: 'center',
           gap: 8,
-          flexWrap: 'wrap',
+          flexWrap: 'nowrap',
           zIndex: 10,
           pointerEvents: 'none',
         }}

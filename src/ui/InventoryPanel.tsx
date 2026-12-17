@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useFitRowZoom } from './useFitRowZoom';
 import { DECORATION_CATALOG } from '../data/decorations';
 import { MINIGAMES, type MinigameMeta } from '../minigames/registry';
 import { useGameStore } from '../store/useGameStore';
@@ -6,7 +7,7 @@ import type { InventoryItem, Rarity } from '../types';
 import { Button } from './components/Button';
 import { PixelText } from './components/PixelText';
 import { PixelIcon, type PixelIconName } from './icons/PixelIcon';
-import { InventoryItem3DPreview } from './InventoryItem3DPreview';
+import { InventoryItem3DPreview, InventorySnapshotRenderer } from './InventoryItem3DPreview';
 
 const GAME_PIXEL_ICONS: Record<string, PixelIconName> = {
   'snowball-roll': 'snowball',
@@ -31,6 +32,8 @@ function getItemName(item: InventoryItem): string {
 export function InventoryPanel() {
   const [activeTab, setActiveTab] = useState<'snowball' | 'decoration'>('snowball');
   const [selectedMinigame, setSelectedMinigame] = useState<MinigameMeta | null>(null);
+  const pendingDragRef = useRef<{ index: number; startX: number; startY: number } | null>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
 
   const activeBottomPanel = useGameStore((s) => s.activeBottomPanel);
   const setActiveBottomPanel = useGameStore((s) => s.setActiveBottomPanel);
@@ -44,6 +47,7 @@ export function InventoryPanel() {
 
   const isOpen = activeBottomPanel === 'inventory';
   const isMinigameOpen = activeBottomPanel === 'minigame';
+  const headerBarRef = useFitRowZoom([isOpen, activeTab, isMinigameOpen]);
 
   const isSpawning = Boolean(spawningSnowball || spawningDecoration);
 
@@ -74,8 +78,42 @@ export function InventoryPanel() {
     }
   };
 
+  useEffect(() => {
+    const onPointerMove = (e: PointerEvent) => {
+      const pending = pendingDragRef.current;
+      if (!pending) return;
+      const rect = panelRef.current?.getBoundingClientRect();
+      const outsidePanel = rect
+        ? e.clientY < rect.top ||
+          e.clientX < rect.left ||
+          e.clientX > rect.right ||
+          e.clientY > rect.bottom
+        : Math.hypot(e.clientX - pending.startX, e.clientY - pending.startY) >= 6;
+      if (outsidePanel) {
+        pendingDragRef.current = null;
+        const { clientX, clientY } = e;
+        handleTakeOut(pending.index);
+        requestAnimationFrame(() => {
+          window.dispatchEvent(new PointerEvent('pointermove', { clientX, clientY }));
+        });
+      }
+    };
+    const onPointerUp = () => {
+      pendingDragRef.current = null;
+    };
+    window.addEventListener('pointermove', onPointerMove);
+    window.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('pointercancel', onPointerUp);
+    return () => {
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerUp);
+    };
+  });
+
   return (
     <div
+      ref={panelRef}
       className="sb-card"
       style={{
         position: 'absolute',
@@ -89,12 +127,13 @@ export function InventoryPanel() {
       }}
     >
       <div
+        ref={headerBarRef}
         style={{
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
           gap: 8,
-          flexWrap: 'wrap',
+          flexWrap: 'nowrap',
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -202,10 +241,14 @@ export function InventoryPanel() {
                 return (
                   <button
                     key={key}
-                    draggable={!isSpawning}
-                    onDragStart={() => handleTakeOut(originalIndex)}
-                    onClick={() => handleTakeOut(originalIndex)}
-                    disabled={isSpawning}
+                    onPointerDown={(e) => {
+                      if (isSpawning || e.button !== 0) return;
+                      pendingDragRef.current = {
+                        index: originalIndex,
+                        startX: e.clientX,
+                        startY: e.clientY,
+                      };
+                    }}
                     className="px-frame--inset"
                     style={{
                       position: 'relative',
@@ -281,9 +324,6 @@ export function InventoryPanel() {
                 <PixelIcon name={GAME_PIXEL_ICONS[mg.id] ?? 'gamepad'} size={16} />
                 <strong style={{ fontSize: 14 }}>{mg.title}</strong>
               </div>
-              <span style={{ fontSize: 11.5, color: 'var(--text-secondary)' }}>
-                {mg.difficulty} · {mg.duration} · {mg.rewardSummary}
-              </span>
             </button>
           ))}
         </div>
@@ -352,6 +392,7 @@ export function InventoryPanel() {
           </div>
         </div>
       )}
+      <InventorySnapshotRenderer />
     </div>
   );
 }

@@ -124,7 +124,7 @@ export function SelectionControls() {
             <input
               type="range"
               min={30}
-              max={170}
+              max={300}
               step={5}
               value={Math.round(selectedDeco.scale * 100)}
               onChange={(e) => {

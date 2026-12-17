@@ -106,18 +106,27 @@ export function generateMinigameRewards(
   const poolItems = DECORATION_CATALOG.filter((d) => d.pool === poolName);
   const count = getRewardCount(normalizedScore);
 
+  const pickedTypeIds = new Set<string>();
+
   const pickByRarity = (rarity: Rarity): MinigameRewardResult => {
-    const candidates = poolItems.filter((d) => d.rarity === rarity);
-    const chosenPool = candidates.length > 0 ? candidates : poolItems;
+    const remainingPool = poolItems.filter((d) => !pickedTypeIds.has(d.typeId));
+    const available = remainingPool.length > 0 ? remainingPool : poolItems;
+    const candidates = available.filter((d) => d.rarity === rarity);
+    const chosenPool = candidates.length > 0 ? candidates : available;
     const chosen = chosenPool[Math.floor(rng() * chosenPool.length)];
+    pickedTypeIds.add(chosen.typeId);
+    const countForItem = chosen.typeId === 'stone-button' ? 3 : 1;
     return {
       item: {
         kind: 'decoration',
         typeId: chosen.typeId,
         rarity: chosen.rarity,
-        count: 1,
+        count: countForItem,
       },
-      label: `${chosen.name} (${RARITY_LABELS[chosen.rarity]})`,
+      label:
+        countForItem > 1
+          ? `${chosen.name} x${countForItem} (${RARITY_LABELS[chosen.rarity]})`
+          : `${chosen.name} (${RARITY_LABELS[chosen.rarity]})`,
       rarity: chosen.rarity,
       isSnowball: false,
     };
@@ -133,6 +142,10 @@ export function generateMinigameRewards(
     normalizedScore >= 70 &&
     !results.some((r) => r.rarity === 'rare' || r.rarity === 'legendary')
   ) {
+    const last = results[results.length - 1];
+    if (last.item.kind === 'decoration') {
+      pickedTypeIds.delete(last.item.typeId);
+    }
     const guaranteedRarity: Rarity = rng() < 0.35 ? 'legendary' : 'rare';
     results[results.length - 1] = pickByRarity(guaranteedRarity);
   }

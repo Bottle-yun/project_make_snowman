@@ -116,14 +116,16 @@ export function evaluateSnowballPlacement(
 
   if (targetParentId === null) {
     const snapped = snapSnowballToGround([tx, 0, tz], movingSnowball.size);
+    const r = getSnowballRadius(movingSnowball.size);
+    const outOfBounds = Math.hypot(tx, tz) > 6.5 - r;
     const hasPenetration = others.some((other) =>
       isPenetrating(snapped.position, movingSnowball.size, other.position, other.size),
     );
     return {
-      valid: !hasPenetration,
+      valid: !outOfBounds && !hasPenetration,
       position: snapped.position,
       parentId: null,
-      reason: hasPenetration ? 'penetration' : undefined,
+      reason: outOfBounds ? 'too-far-edge' : hasPenetration ? 'penetration' : undefined,
     };
   }
 
@@ -164,7 +166,8 @@ export function evaluateSnowballPlacement(
   const sink = Math.min(rParent, rChild) * 0.08;
   const candidatePos: Vector3Tuple = [snapX, parent.position[1] + Math.max(0, dy - sink), snapZ];
 
-  if (dHoriz > rParent * STACK_MAX_OFFSET_RATIO + EPSILON) {
+  const maxHorizForAngle = sumR * Math.sin((75 * Math.PI) / 180);
+  if (dHoriz > maxHorizForAngle + EPSILON) {
     return {
       valid: false,
       position: candidatePos,
@@ -284,8 +287,17 @@ export function computeSurfaceAlignmentRotation(
   normal: Vector3Tuple,
 ): Vector3Tuple {
   const n = new THREE.Vector3(normal[0], normal[1], normal[2]).normalize();
-  const q = new THREE.Quaternion().setFromUnitVectors(UP_AXIS, n);
-  const euler = new THREE.Euler().setFromQuaternion(q);
+  if (Math.abs(n.y) > 0.999) {
+    const q = new THREE.Quaternion().setFromUnitVectors(UP_AXIS, n);
+    const euler = new THREE.Euler().setFromQuaternion(q);
+    return [euler.x, euler.y, euler.z];
+  }
+
+  // 로컬 +Y축을 법선(n)에 맞추되, 로컬 +X축이 항상 수평(y=0)을 유지하도록 기저를 구성한다.
+  const right = new THREE.Vector3().crossVectors(UP_AXIS, n).normalize();
+  const forward = new THREE.Vector3().crossVectors(right, n).normalize();
+  const m = new THREE.Matrix4().makeBasis(right, n, forward);
+  const euler = new THREE.Euler().setFromRotationMatrix(m);
   return [euler.x, euler.y, euler.z];
 }
 

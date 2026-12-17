@@ -29,14 +29,25 @@ describe('Snowball stacking & collision rules', () => {
     expect(result.reason).toBe('too-large');
   });
 
-  it('수평 오프셋 경계 테스트: 아래 반지름의 49%는 허용하고 51%는 불가하다', () => {
+  it('적층 각도 경계 테스트: 74도는 허용하고 76도는 불가하다', () => {
     const bottom = createGroundSnowball('b1', 1.0, 0, 0); // r = 0.5
-    const top = createGroundSnowball('t1', 0.6, 1.5, 0);
+    const top = createGroundSnowball('t1', 0.6, 1.5, 0); // r = 0.3, sumR = 0.8
+    const sumR = 0.8;
 
-    const allowed = evaluateSnowballPlacement(top, [0.5 * 0.49, 0], [bottom, top], bottom.id);
+    const allowed = evaluateSnowballPlacement(
+      top,
+      [sumR * Math.sin((74 * Math.PI) / 180), 0],
+      [bottom, top],
+      bottom.id,
+    );
     expect(allowed.valid).toBe(true);
 
-    const rejected = evaluateSnowballPlacement(top, [0.5 * 0.51, 0], [bottom, top], bottom.id);
+    const rejected = evaluateSnowballPlacement(
+      top,
+      [sumR * Math.sin((76 * Math.PI) / 180), 0],
+      [bottom, top],
+      bottom.id,
+    );
     expect(rejected.valid).toBe(false);
     expect(rejected.reason).toBe('too-far-edge');
   });
