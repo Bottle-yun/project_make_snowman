@@ -56,7 +56,7 @@ export function MainMenuScreen() {
               variant="play-blue"
               style={{ fontSize: 'clamp(36px, 8vw, 64px)' }}
             >
-              SnowBuilder
+              Snowman Maker
             </PixelText>
           </h1>
         </div>

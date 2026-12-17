@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Camera, Moon, Sun, Sunrise, Sunset, Volume2, VolumeX } from 'lucide-react';
+import { ArrowLeft, Camera, HelpCircle, Moon, Sun, Sunrise, Sunset, Volume2, VolumeX } from 'lucide-react';
 import { SnowBuilderScene } from '../game3d/SnowBuilderScene';
 import { useGameStore } from '../store/useGameStore';
 import type { TimeOfDay } from '../types';
@@ -47,6 +47,7 @@ export function BuildScreen() {
   const captureFnRef = useRef<((scale: 1 | 2) => string) | null>(null);
   const [captureScale, setCaptureScale] = useState<1 | 2>(1);
   const [isCapturing, setIsCapturing] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
   const [shutterFlash, setShutterFlash] = useState(false);
   const [capturedUrl, setCapturedUrl] = useState<string | null>(null);
   const [muted, setMuted] = useState(() => audioManager.isMuted());
@@ -118,6 +119,15 @@ export function BuildScreen() {
           >
             {muted ? <VolumeX size={18} /> : <Volume2 size={18} />}
           </Button>
+          <Button
+            variant="icon"
+            size="sm"
+            onClick={() => setHelpOpen((prev) => !prev)}
+            aria-label="도움말"
+            title="도움말"
+          >
+            <HelpCircle size={18} />
+          </Button>
         </div>
 
         {/* 상단 우측: 시간대 4개 아이콘 세그먼트 + 촬영 버튼 */}
@@ -167,6 +177,63 @@ export function BuildScreen() {
 
       <SelectionControls />
       <InventoryPanel />
+
+      {helpOpen && (
+        <div
+          className="px-dither-overlay"
+          onClick={() => setHelpOpen(false)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: 16,
+            zIndex: 50,
+          }}
+        >
+          <div
+            className="px-frame"
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: '100%',
+              maxWidth: 340,
+              padding: 18,
+              background: '#ffffff',
+              color: 'var(--text-primary)',
+            }}
+          >
+            <h3 style={{ margin: '0 0 12px', fontSize: 16 }}>조작 도움말</h3>
+            <ul
+              style={{
+                margin: '0 0 16px',
+                paddingLeft: 18,
+                fontSize: 13.5,
+                lineHeight: 1.7,
+                color: 'var(--text-secondary)',
+              }}
+            >
+              <li>
+                <strong>WASD</strong> 또는 <strong>방향키</strong>로 시점 이동
+              </li>
+              <li>
+                <strong>마우스 휠</strong>로 화면 확대 / 축소
+              </li>
+              <li>
+                <strong>인벤토리에서 드래그</strong>하여 눈덩이 및 장식 배치
+              </li>
+            </ul>
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => setHelpOpen(false)}
+              style={{ width: '100%' }}
+            >
+              닫기
+            </Button>
+          </div>
+        </div>
+      )}
 
       {shutterFlash && (
         <div
