@@ -17,7 +17,7 @@ function RotatingCamera() {
   return null;
 }
 
-function ExampleSnowman() {
+function ClassicSnowman() {
   return (
     <group>
       {/* 3단 눈덩이 */}
@@ -81,7 +81,104 @@ function ExampleSnowman() {
   );
 }
 
+function SantaSnowman() {
+  return (
+    <group>
+      {/* 3단 눈덩이 */}
+      <mesh position={[0, 0.45, 0]} castShadow receiveShadow>
+        <sphereGeometry args={[0.45, 28, 28]} />
+        <meshStandardMaterial color="#ffffff" roughness={0.85} />
+      </mesh>
+      <mesh position={[0, 1.05, 0]} castShadow receiveShadow>
+        <sphereGeometry args={[0.32, 28, 28]} />
+        <meshStandardMaterial color="#ffffff" roughness={0.85} />
+      </mesh>
+      <mesh position={[0, 1.5, 0]} castShadow receiveShadow>
+        <sphereGeometry args={[0.22, 28, 28]} />
+        <meshStandardMaterial color="#ffffff" roughness={0.85} />
+      </mesh>
+
+      <DecorationMesh typeId="santa-hat" position={[0, 1.66, 0]} rotation={[0, 0, 0]} scale={1.8} />
+      <DecorationMesh typeId="rudolph-nose" position={[0, 1.5, 0.21]} rotation={[Math.PI / 2, 0, 0]} scale={1.1} />
+      <DecorationMesh typeId="brown-beard" position={[0, 1.4, 0.2]} rotation={[0, 0, 0]} scale={1.6} />
+      <DecorationMesh typeId="red-button" position={[0, 1.1, 0.31]} rotation={[Math.PI / 2, 0, 0]} scale={1.1} />
+      <DecorationMesh typeId="red-button" position={[0, 0.94, 0.3]} rotation={[Math.PI / 2, 0, 0]} scale={1.1} />
+      <DecorationMesh typeId="candy-cane" position={[0.32, 1.06, 0]} rotation={[0, 0, -0.7]} scale={1.4} />
+      <DecorationMesh typeId="twig-arms" position={[-0.3, 1.08, 0]} rotation={[0, 0, 0.9]} scale={1.1} />
+    </group>
+  );
+}
+
+function WarriorSnowman() {
+  return (
+    <group>
+      {/* 3단 눈덩이 */}
+      <mesh position={[0, 0.45, 0]} castShadow receiveShadow>
+        <sphereGeometry args={[0.45, 28, 28]} />
+        <meshStandardMaterial color="#ffffff" roughness={0.85} />
+      </mesh>
+      <mesh position={[0, 1.05, 0]} castShadow receiveShadow>
+        <sphereGeometry args={[0.32, 28, 28]} />
+        <meshStandardMaterial color="#ffffff" roughness={0.85} />
+      </mesh>
+      <mesh position={[0, 1.5, 0]} castShadow receiveShadow>
+        <sphereGeometry args={[0.22, 28, 28]} />
+        <meshStandardMaterial color="#ffffff" roughness={0.85} />
+      </mesh>
+
+      <DecorationMesh typeId="combat-helmet" position={[0, 1.66, 0]} rotation={[0, 0, 0]} scale={1.7} />
+      <DecorationMesh typeId="aviator-sunglasses" position={[0, 1.54, 0.21]} rotation={[0, 0, 0]} scale={1.8} />
+      <DecorationMesh typeId="carrot-nose" position={[0, 1.48, 0.21]} rotation={[Math.PI / 2, 0, 0]} scale={0.95} />
+      <DecorationMesh typeId="master-sword" position={[0.34, 1.08, 0.05]} rotation={[0.2, 0, -0.6]} scale={1.4} />
+      <DecorationMesh typeId="folding-shovel" position={[-0.34, 1.08, 0.05]} rotation={[0.2, 0, 0.6]} scale={1.4} />
+    </group>
+  );
+}
+
+function FunSnowman() {
+  return (
+    <group>
+      {/* 3단 눈덩이 */}
+      <mesh position={[0, 0.45, 0]} castShadow receiveShadow>
+        <sphereGeometry args={[0.45, 28, 28]} />
+        <meshStandardMaterial color="#ffffff" roughness={0.85} />
+      </mesh>
+      <mesh position={[0, 1.05, 0]} castShadow receiveShadow>
+        <sphereGeometry args={[0.32, 28, 28]} />
+        <meshStandardMaterial color="#ffffff" roughness={0.85} />
+      </mesh>
+      <mesh position={[0, 1.5, 0]} castShadow receiveShadow>
+        <sphereGeometry args={[0.22, 28, 28]} />
+        <meshStandardMaterial color="#ffffff" roughness={0.85} />
+      </mesh>
+
+      <DecorationMesh typeId="teemo-hat" position={[0, 1.66, 0]} rotation={[0, 0, 0]} scale={1.7} />
+      <DecorationMesh typeId="neon-alien-glasses" position={[0, 1.54, 0.21]} rotation={[0, 0, 0]} scale={1.7} />
+      <DecorationMesh typeId="golden-carrot-nose" position={[0, 1.48, 0.21]} rotation={[Math.PI / 2, 0, 0]} scale={1.0} />
+      <DecorationMesh typeId="check-scarf" position={[0, 1.28, 0]} rotation={[0, 0, 0]} scale={1.6} />
+      <DecorationMesh typeId="star-wand" position={[0.32, 1.08, 0.05]} rotation={[0.2, 0, -0.7]} scale={1.3} />
+      <DecorationMesh typeId="twig-arms" position={[-0.3, 1.08, 0]} rotation={[0, 0, 0.9]} scale={1.1} />
+    </group>
+  );
+}
+
+const MENU_SNOWMAN_INDEX_KEY = 'snowman_menu_variant_index';
+
+function getNextSnowmanIndex(): number {
+  if (typeof window === 'undefined') return 0;
+  try {
+    const raw = window.localStorage.getItem(MENU_SNOWMAN_INDEX_KEY);
+    const prev = raw !== null ? Number.parseInt(raw, 10) : -1;
+    const next = Number.isNaN(prev) ? 0 : (prev + 1) % 4;
+    window.localStorage.setItem(MENU_SNOWMAN_INDEX_KEY, String(next));
+    return next;
+  } catch {
+    return 0;
+  }
+}
+
 export function MainMenuBackgroundScene() {
+  const snowmanIndex = useMemo(() => getNextSnowmanIndex(), []);
   const trees = useMemo(
     () =>
       Array.from({ length: 10 }, (_, i) => {
@@ -115,7 +212,10 @@ export function MainMenuBackgroundScene() {
         <meshStandardMaterial color="#dbeafe" roughness={0.95} />
       </mesh>
 
-      <ExampleSnowman />
+      {snowmanIndex === 0 && <ClassicSnowman />}
+      {snowmanIndex === 1 && <SantaSnowman />}
+      {snowmanIndex === 2 && <WarriorSnowman />}
+      {snowmanIndex === 3 && <FunSnowman />}
       <Snowfall tint="#dbeafe" />
 
       {trees.map(([x, y, z], idx) => (
